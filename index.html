@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>GP Fund Advance – AI Auto‑Fill (3 Sheets, Repeated Columns, Formulas)</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            background: #eef2f7;
+            font-family: 'Segoe UI', Roboto, sans-serif;
+            padding: 25px 20px;
+        }
+        .app-wrapper {
+            max-width: 1500px;
+            margin: 0 auto;
+        }
+        /* Two column layout: front sheet + AI chat */
+        .top-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+        .front-sheet {
+            flex: 2;
+            background: white;
+            border-radius: 28px;
+            padding: 25px 30px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+        }
+        .ai-chat {
+            flex: 1.2;
+            background: white;
+            border-radius: 28px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+            overflow: hidden;
+            height: fit-content;
+            position: sticky;
+            top: 20px;
+        }
+        .front-sheet h2, .ai-chat h3 {
+            color: #1e4a76;
+            margin-bottom: 20px;
+            border-left: 5px solid #1e4a76;
+            padding-left: 15px;
+        }
+        .form-mini {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 18px;
+        }
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        .field label {
+            font-weight: 700;
+            font-size: 0.8rem;
+            color: #1f3b4c;
+        }
+        .field input, .field select {
+            padding: 10px 12px;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 14px;
+            font-size: 0.85rem;
+        }
+        .chat-messages {
+            height: 320px;
+            overflow-y: auto;
+            padding: 12px;
+            background: #fafcff;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .chat-input-area {
+            display: flex;
+            padding: 12px;
+            border-top: 1px solid #cbd5e1;
+            gap: 8px;
+        }
+        .chat-input-area input {
+            flex: 1;
+            padding: 10px;
+            border-radius: 40px;
+            border: 1px solid #ccc;
+        }
+        .user-msg, .bot-msg {
+            max-width: 85%;
+            padding: 8px 14px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+        }
+        .user-msg {
+            background: #d4e3fd;
+            align-self: flex-end;
+            margin-left: auto;
+        }
+        .bot-msg {
+            background: #e9eef3;
+            align-self: flex-start;
+        }
+        button {
+            background: #1e4a76;
+            color: white;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 40px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        button.secondary {
+            background: #475569;
+        }
+        .action-bar {
+            margin-top: 25px;
+            display: flex;
+            gap: 15px;
+            justify-content: flex-end;
+        }
+        /* Three output cards */
+        .output-card {
+            background: white;
+            border-radius: 24px;
+            padding: 20px 28px;
+            margin-bottom: 40px;
+            box-shadow: 0 6px 18px rgba(0,0,0,0.05);
+            overflow-x: auto;
+        }
+        .card-title {
+            font-size: 1.2rem;
+            font-weight: 700;
+            background: #eaf3fc;
+            display: inline-block;
+            padding: 4px 20px;
+            border-radius: 30px;
+            margin-bottom: 18px;
+        }
+        .excel-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-family: 'Times New Roman', Georgia, serif;
+            font-size: 13px;
+        }
+        .excel-table td, .excel-table th {
+            border: 1px solid #9aaebf;
+            padding: 7px 10px;
+            vertical-align: top;
+        }
+        .section-header {
+            background: #e2edf7;
+            font-weight: 700;
+            text-align: center;
+        }
+        .sign-line {
+            border-top: 1.5px solid black;
+            width: 200px;
+            margin-top: 6px;
+        }
+        .print-only {
+            display: none;
+        }
+        @media print {
+            body * { visibility: hidden; }
+            .print-only, .print-only * { visibility: visible; }
+            .print-only { display: block; position: absolute; top: 0; left: 0; width: 100%; padding: 0.4in; background: white; }
+            .no-print { display: none; }
+        }
+        .hint {
+            font-size: 0.7rem;
+            color: #5e6f8d;
+            margin-top: 15px;
+        }
+    </style>
+</head>
+<body>
+<div class="app-wrapper no-print">
+    <!-- TOP ROW: Front sheet (simple inputs) + AI Assistant -->
+    <div class="top-row">
+        <div class="front-sheet">
+            <h2>📋 Front Sheet – Enter Employee Data (AI auto‑fills everything)</h2>
+            <div class="form-mini" id="frontForm">
+                <div class="field"><label>Full Name</label><input type="text" id="fullName" placeholder="e.g., Rabia Bushra Kausar"></div>
+                <div class="field"><label>Father / Husband Name</label><input type="text" id="fatherHusband" placeholder="e.g., Tariq Aslam"></div>
+                <div class="field"><label>Date of Birth (DD.MM.YYYY)</label><input type="text" id="dob" placeholder="01.12.1984"></div>
+                <div class="field"><label>Designation</label><input type="text" id="designation" placeholder="HM/OPS"></div>
+                <div class="field"><label>BPS / Scale</label><input type="text" id="scale" placeholder="16"></div>
+                <div class="field"><label>Place of Posting</label><input type="text" id="postingPlace" placeholder="GGHS CHAK 138/TDA"></div>
+                <div class="field"><label>1st Appointment Date</label><input type="text" id="firstApp" placeholder="17.07.2009"></div>
+                <div class="field"><label>Retirement Date</label><input type="text" id="retirement" placeholder="30.11.2044"></div>
+                <div class="field"><label>Total Age (Years)</label><input type="text" id="totalAge" placeholder="42 Years"></div>
+                <div class="field"><label>GP Fund No.</label><input type="text" id="gpFundNo" placeholder="LAH/EDU/10149"></div>
+                <div class="field"><label>Personal No.</label><input type="text" id="personalNo" placeholder="30774260"></div>
+                <div class="field"><label>Total GP Balance (Rs.)</label><input type="text" id="totalGp" placeholder="1021135"></div>
+                <div class="field"><label>Amount Required (Rs.)</label><input type="text" id="amountReq" placeholder="816840"></div>
+                <div class="field"><label>CNIC No.</label><input type="text" id="cnic" placeholder="32202-3525049-4"></div>
+                <div class="field"><label>Basic Pay (Rs.)</label><input type="text" id="basicPay" placeholder="68750"></div>
+                <div class="field"><label>Monthly Installment (Rs.)</label><input type="text" id="instAmt" placeholder="22690"></div>
+                <div class="field"><label>No. of Installments (Months)</label><input type="text" id="instMonths" placeholder="36"></div>
+                <div class="field"><label>First Deduction Date (DD/MM/YYYY)</label><input type="text" id="firstDed" placeholder="01/03/2026"></div>
+                <div class="field"><label>Last Deduction Date (DD/MM/YYYY)</label><input type="text" id="lastDed" placeholder="28/02/2029"></div>
+                <div class="field"><label>DDO Code</label><input type="text" id="ddoCode" placeholder="LL6400"></div>
+                <div class="field"><label>Office Name</label><input type="text" id="officeName" placeholder="Headmistress GGHS Chak No. 138/TDA Layyah"></div>
+                <div class="field"><label>Period of Service</label><input type="text" id="periodService" placeholder="19Y 4M 13D"></div>
+                <div class="field"><label>Old GP Fund Account</label><input type="text" id="oldGpAcc" placeholder="LAH/EDU/LAH/EDU/10149"></div>
+                <div class="field"><label>DDO Verified Name</label><input type="text" id="ddoName" placeholder="Deputy Director Accounts"></div>
+                <div class="field"><label>Employee Signature</label><input type="text" id="empSign" placeholder="Rabia Bushra Kausar"></div>
+                <div class="field"><label>Application Date</label><input type="text" id="appDate" placeholder="18/03/2026"></div>
+                <div class="field"><label>Advance Type</label><select id="advType"><option>Refundable</option><option>Non-Refundable</option></select></div>
+            </div>
+            <div class="action-bar">
+                <button id="resetSample" class="secondary">⟳ Reset Sample</button>
+                <button id="printBtn">🖨️ Print All 3 Sheets</button>
+                <button id="downloadBtn">📄 Download PDF</button>
+            </div>
+            <div class="hint">✅ Any change above instantly updates the 3 official sheets below. Repeated columns (Name, GP Fund No, etc.) are auto‑filled everywhere. Formulas: Recovery Description = Installment × Months.</div>
+        </div>
+
+        <!-- AI Assistant (chat) -->
+        <div class="ai-chat">
+            <h3 style="padding: 18px 20px 0 20px;">🤖 AI Assistant</h3>
+            <div class="chat-messages" id="chatMsgs">
+                <div class="bot-msg">Hi! I can fill the front sheet for you.<br>Type naturally, e.g.:<br>▶ "Name is Ali Raza"<br>▶ "GP Fund number PWR/12345"<br>▶ "Amount required 150000"<br>▶ "Installment 5000 for 24 months"</div>
+            </div>
+            <div class="chat-input-area">
+                <input type="text" id="chatInput" placeholder="Ask me to fill fields...">
+                <button id="sendChat">Send</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- THREE OUTPUT SHEETS (auto-filled from front sheet) -->
+    <div id="sheet1" class="output-card"></div>
+    <div id="sheet2" class="output-card"></div>
+    <div id="sheet3" class="output-card"></div>
+</div>
+
+<!-- Hidden print container -->
+<div class="print-only" id="printContainer"></div>
+
+<script>
+    // ---------- Helper: escape HTML ----------
+    function escapeHtml(str) { if(!str) return ''; return str.replace(/[&<>]/g, m=> ({'&':'&amp;','<':'&lt;','>':'&gt;'})[m]); }
+
+    // ---------- Get all data from front sheet ----------
+    function getData() {
+        return {
+            fullName: document.getElementById('fullName').value,
+            father: document.getElementById('fatherHusband').value,
+            dob: document.getElementById('dob').value,
+            designation: document.getElementById('designation').value,
+            scale: document.getElementById('scale').value,
+            posting: document.getElementById('postingPlace').value,
+            firstApp: document.getElementById('firstApp').value,
+            retirement: document.getElementById('retirement').value,
+            totalAge: document.getElementById('totalAge').value,
+            gpNo: document.getElementById('gpFundNo').value,
+            personalNo: document.getElementById('personalNo').value,
+            totalGp: document.getElementById('totalGp').value,
+            amountReq: document.getElementById('amountReq').value,
+            cnic: document.getElementById('cnic').value,
+            basicPay: document.getElementById('basicPay').value,
+            instAmt: document.getElementById('instAmt').value,
+            instMonths: document.getElementById('instMonths').value,
+            firstDed: document.getElementById('firstDed').value,
+            lastDed: document.getElementById('lastDed').value,
+            ddoCode: document.getElementById('ddoCode').value,
+            officeName: document.getElementById('officeName').value,
+            periodService: document.getElementById('periodService').value,
+            oldGpAcc: document.getElementById('oldGpAcc').value,
+            ddoName: document.getElementById('ddoName').value,
+            empSign: document.getElementById('empSign').value,
+            appDate: document.getElementById('appDate').value,
+            advType: document.getElementById('advType').value
+        };
+    }
+
+    // ---------- Formula: Recovery Description = InstAmt × InstMonths ----------
+    function updateRecoveryDesc() {
+        let amt = document.getElementById('instAmt').value;
+        let months = document.getElementById('instMonths').value;
+        if (amt && months) {
+            let recField = document.getElementById('recoveryDesc');
+            if (!recField) {
+                // create hidden field if not exists (just for formula)
+                let hidden = document.createElement('input');
+                hidden.type = 'hidden';
+                hidden.id = 'recoveryDesc';
+                document.getElementById('frontForm').appendChild(hidden);
+            }
+            let recovery = `Rs.${amt} x ${months}`;
+            document.getElementById('recoveryDesc').value = recovery;
+        }
+    }
+    // attach event listeners to instAmt and instMonths to auto-update recovery formula
+    document.getElementById('instAmt').addEventListener('input', updateRecoveryDesc);
+    document.getElementById('instMonths').addEventListener('input', updateRecoveryDesc);
+    function getRecoveryDesc() {
+        let el = document.getElementById('recoveryDesc');
+        return el ? el.value : (document.getElementById('instAmt').value + ' x ' + document.getElementById('instMonths').value);
+    }
+
+    // ---------- RENDER SHEET 1: Refundable Form (PAYF05) ----------
+    function renderRefundable(d) {
+        let recovery = getRecoveryDesc();
+        let instDetail = `${d.instAmt} x ${d.instMonths}`;
+        return `
+        <div class="card-title">📄 FORM: PAYF05 – TEMPORARY LOANS / ADVANCES (REFUNDABLE)</div>
+        <table class="excel-table">
+            <tr><td colspan="6" style="text-align:center; font-weight:bold; background:#eef2fa;">TEMPORARY LOANS / ADVANCES FORM (NEW & AMENDMENT)</th></tr>
+            <tr><td colspan="6" style="text-align:center;">OFFICE OF THE ${escapeHtml(d.officeName)}</td></tr>
+            <tr><td colspan="3">FOR THE MONTH OF: ${escapeHtml(d.appDate)}</td><td colspan="3">Page No. 1</td></tr>
+            <tr><td colspan="6" class="section-header">GENERAL INFORMATION</td></tr>
+            <tr><td style="width:25%">DDO Code (Cost Center)</td><td colspan="5">${escapeHtml(d.ddoCode)}</td></tr>
+            <tr><td>Description</td><td colspan="5">${escapeHtml(d.officeName)}</td></tr>
+            <tr><td>Personnel Number</td><td colspan="2">${escapeHtml(d.personalNo)}</td><td>Name</td><td colspan="2">${escapeHtml(d.fullName)}</td></tr>
+            <tr><td>National ID Card Number</td><td colspan="2">${escapeHtml(d.cnic)}</td><td>Designation Code</td><td colspan="2">${escapeHtml(d.designation)}</td></tr>
+            <tr><td>Scale</td><td colspan="2">${escapeHtml(d.scale)}</td><td>HM/OPS</td><td colspan="2">${escapeHtml(d.designation.includes('HM')?'HM/OPS':d.designation)}</td></tr>
+            <tr><td>Period of Service</td><td colspan="2">${escapeHtml(d.periodService)}</td><td>Old GP Fund Account No.</td><td colspan="2">${escapeHtml(d.oldGpAcc)}</td></tr>
+            <tr><td colspan="6" class="section-header">TEMPORARY LOAN DETAILS (PRINCIPAL)</td></tr>
+            <tr><td>Loan Condition</td><td colspan="2">✅ With Interest &nbsp;&nbsp; ○ Without Interest</td><td>Loan Interest %</td><td colspan="2">As per Policy</td></tr>
+            <tr><td>Refundable Percentage of GP</td><td colspan="2">◉ 50% &nbsp;&nbsp; ◉ 80%</td><td>Approval Date of Loan</td><td colspan="2">___/___/______</td></tr>
+            <tr><td>Principal Amount of Loan</td><td colspan="5"><strong>Rs. ${escapeHtml(d.amountReq)}/-</strong></td></tr>
+            <tr><td>Date of First Deduction</td><td colspan="2">${escapeHtml(d.firstDed)}</td><td>Rate of Recovery</td><td colspan="2">${escapeHtml(recovery)}</td></tr>
+            <tr><td>Date of Last Deduction</td><td colspan="2">${escapeHtml(d.lastDed)}</td><td>Outstanding Balance of Loan</td><td colspan="2">Rs. 0/- (New Loan)</td></tr>
+            <tr><td colspan="6" class="section-header">INTEREST PORTION</td></tr>
+            <tr><td>Amount of Interest</td><td colspan="5">Calculated as per finance rules</td></tr>
+            <tr><td>Date of First Deduction (Interest)</td><td colspan="2">${escapeHtml(d.firstDed)}</td><td>Rate of Recovery (Interest)</td><td colspan="2">${escapeHtml(recovery)}</td></tr>
+            <tr><td>Date of Last Deduction (Interest)</td><td colspan="2">${escapeHtml(d.lastDed)}</td><td>Outstanding Balance of Interest</td><td colspan="2">Rs. 0/-</td></tr>
+            <tr><td colspan="6" style="text-align:right;">Employee Specimen Signature: ____________________</td></tr>
+            <tr><td colspan="3">Prepared by: Accounts Section</td><td colspan="3">Audited/Checked by: _________________</td></tr>
+            <tr><td colspan="6"><em>Verified by DDO: ${escapeHtml(d.ddoName)}</em></td></tr>
+        </table>
+        <div style="margin-top:18px; display:flex; justify-content:space-between;">
+            <div><div class="sign-line"></div>Signature of Govt Servant (${escapeHtml(d.empSign)})</div>
+            <div><div class="sign-line"></div>Dy. Verified by DDO (${escapeHtml(d.ddoName)})</div>
+        </div>`;
+    }
+
+    // ---------- SHEET 2: Personal Information Proforma ----------
+    function renderPersonalInfo(d) {
+        let instDetail = `${d.instAmt} x ${d.instMonths}`;
+        return `
+        <div class="card-title">👤 REQUIRED INFORMATION PROFORMA (GP FUND ADVANCE)</div>
+        <table class="excel-table">
+            <tr><th colspan="3" style="text-align:center; background:#eef2fa;">REQUIRED INFORMATION PROFORMA GP FUND ADVANCE REFUNDABLE / NON REFUNDABLE FOR GOVERNMENT SERVANT</th></tr>
+            <tr><td style="width:38%">1. Name of Applicant</td><td colspan="2">${escapeHtml(d.fullName)}</td></tr>
+            <tr><td>2. Name of Parentage/Husband (If Female)</td><td colspan="2">${escapeHtml(d.father)}</td></tr>
+            <tr><td>3. Date of Birth</td><td colspan="2">${escapeHtml(d.dob)}</td></tr>
+            <tr><td>4. Designation / BPS</td><td colspan="2">${escapeHtml(d.designation)} / BPS-${escapeHtml(d.scale)}</td></tr>
+            <tr><td>5. Place of Posting</td><td colspan="2">${escapeHtml(d.posting)}</td></tr>
+            <tr><td>6. Date of 1st Appointment</td><td colspan="2">${escapeHtml(d.firstApp)}</td></tr>
+            <tr><td>7. Date of retirement (Superannuation)</td><td colspan="2">${escapeHtml(d.retirement)}</td></tr>
+            <tr><td>8. Total age to Date</td><td colspan="2">${escapeHtml(d.totalAge)}</td></tr>
+            <tr><td>9. GP Fund No.</td><td colspan="2">${escapeHtml(d.gpNo)}</td></tr>
+            <tr><td>10. Personal No.</td><td colspan="2">${escapeHtml(d.personalNo)}</td></tr>
+            <tr><td>11. Total amount in GP Fund Slip (Rs.)</td><td colspan="2">${escapeHtml(d.totalGp)}</td></tr>
+            <tr><td>12. Total amount required (Rs.)</td><td colspan="2">${escapeHtml(d.amountReq)}</td></tr>
+            <tr><td>13. Instalment if refundable</td><td colspan="2">${instDetail} (Total ${d.instMonths} months)</td></tr>
+            <tr><td>14. CNIC No.</td><td colspan="2">${escapeHtml(d.cnic)}</td></tr>
+            <tr><td>15. Total Basic Pay (Rs.)</td><td colspan="2">${escapeHtml(d.basicPay)}</td></tr>
+            <tr><td colspan="3"><hr></td></tr>
+            <tr><td>Verified By DDO</td><td>${escapeHtml(d.ddoName)}</td><td style="text-align:right;">Signature of Govt. Servant: ${escapeHtml(d.empSign)}</td></tr>
+        </table>
+        <div style="margin-top:8px; font-size:0.7rem;">NOTE: If any Particulars missing then case reject and personally responsible. Contact GP Fund Branch.</div>`;
+    }
+
+    // ---------- SHEET 3: GP Fund Detail List ----------
+    function renderGpfDetail(d) {
+        return `
+        <div class="card-title">📋 LIST OF GPF ADVANCE (REFUNDABLE)</div>
+        <table class="excel-table">
+            <tr><th colspan="7" style="text-align:center;">HEADMISTRESS GGHS CHAK NO. 138/TDA LAYYAH</th></tr>
+            <tr><th colspan="7" style="text-align:center;">LIST OF GPF ADVANCE (REFUNDABLE)</th></tr>
+            <tr><th>SR. No.</th><th>Personal No.</th><th>Name / Designation</th><th>Amount (Rs.)</th><th>No. of Installment</th><th>Amount of Installment (Rs.)</th><th>Remarks</th></tr>
+            <tr><td style="text-align:center">1</td><td>${escapeHtml(d.personalNo)}</td><td>${escapeHtml(d.fullName)} / ${escapeHtml(d.designation)}</td><td style="text-align:right">${escapeHtml(d.amountReq)}</td><td style="text-align:center">${escapeHtml(d.instMonths)}</td><td style="text-align:right">${escapeHtml(d.instAmt)}</td><td>GP Fund Advance (${d.advType})</td></tr>
+            <tr><td>2</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+            <tr><td colspan="7" style="padding:12px;"></td></tr>
+            <tr><td colspan="3"><div class="sign-line"></div>DDO Signature (${escapeHtml(d.ddoName)})</td>
+                <td colspan="4"><div class="sign-line"></div>Signature of Employee (${escapeHtml(d.empSign)})</td></tr>
+        </table>`;
+    }
+
+    // ---------- Update all three sheets ----------
+    function updateAllSheets() {
+        let data = getData();
+        document.getElementById('sheet1').innerHTML = renderRefundable(data);
+        document.getElementById('sheet2').innerHTML = renderPersonalInfo(data);
+        document.getElementById('sheet3').innerHTML = renderGpfDetail(data);
+    }
+
+    // ---------- Reset to sample (Rabia Bushra) ----------
+    function resetToSample() {
+        const sample = {
+            fullName: "Rabia Bushra Kausar", fatherHusband: "Tariq Aslam", dob: "01.12.1984",
+            designation: "HM/OPS", scale: "16", postingPlace: "GGHS CHAK 138/TDA", firstApp: "17.07.2009",
+            retirement: "30.11.2044", totalAge: "42 Years", gpFundNo: "LAH/EDU/10149", personalNo: "30774260",
+            totalGp: "1021135", amountReq: "816840", cnic: "32202-3525049-4", basicPay: "68750",
+            instAmt: "22690", instMonths: "36", firstDed: "01/03/2026", lastDed: "28/02/2029",
+            ddoCode: "LL6400", officeName: "Headmistress GGHS Chak No. 138/TDA Layyah",
+            periodService: "19Y 4M 13D", oldGpAcc: "LAH/EDU/LAH/EDU/10149", ddoName: "Deputy Director Accounts",
+            empSign: "Rabia Bushra Kausar", appDate: "18/03/2026", advType: "Refundable"
+        };
+        for (let [id, val] of Object.entries(sample)) {
+            let el = document.getElementById(id);
+            if (el) { el.value = val; el.dispatchEvent(new Event('input')); }
+        }
+        updateRecoveryDesc();
+        updateAllSheets();
+    }
+
+    // ---------- Print & PDF ----------
+    function printAll() {
+        let data = getData();
+        let printHtml = `
+        <div style="max-width:1100px; margin:0 auto;">
+            <div style="margin-bottom:50px;">${renderRefundable(data)}</div>
+            <div style="margin-bottom:50px; page-break-before:avoid;">${renderPersonalInfo(data)}</div>
+            <div style="margin-bottom:50px;">${renderGpfDetail(data)}</div>
+        </div>`;
+        document.getElementById('printContainer').innerHTML = printHtml;
+        setTimeout(() => window.print(), 80);
+    }
+    function downloadPdf() {
+        let data = getData();
+        let fullHtml = `
+        <div style="padding:20px;">
+            <div style="margin-bottom:30px;">${renderRefundable(data)}</div>
+            <div style="margin-bottom:30px; page-break-before:always;">${renderPersonalInfo(data)}</div>
+            <div style="margin-bottom:30px;">${renderGpfDetail(data)}</div>
+        </div>`;
+        let temp = document.createElement('div');
+        temp.style.position = 'absolute'; temp.style.left = '-9999px';
+        temp.innerHTML = fullHtml;
+        document.body.appendChild(temp);
+        html2pdf().from(temp).set({ margin: 0.5, filename: 'GP_Fund_3Sheets.pdf', html2canvas: { scale: 2 }, jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' } }).save().then(() => document.body.removeChild(temp));
+    }
+
+    // ---------- AI Assistant: natural language to fill front sheet fields ----------
+    const fieldMap = [
+        { keywords: ["name", "full name"], fieldId: "fullName", pattern: /(?:name|full name)[\s]*[is:]*[\s]*([A-Za-z\s\.]+)/i },
+        { keywords: ["father", "husband"], fieldId: "fatherHusband", pattern: /(?:father|husband)[\s]*[is:]*[\s]*([A-Za-z\s\.]+)/i },
+        { keywords: ["gp fund number", "gp fund no"], fieldId: "gpFundNo", pattern: /(?:gp fund|gpfund)[\s]*(?:no|number)?[\s]*[is:]*[\s]*([A-Z0-9\/\-]+)/i },
+        { keywords: ["amount required", "loan amount"], fieldId: "amountReq", pattern: /(?:required|loan amount)[\s]*[is:]*[\s]*([\d,]+)/i },
+        { keywords: ["cnic"], fieldId: "cnic", pattern: /cnic[\s]*[is:]*[\s]*([\d\-]+)/i },
+        { keywords: ["basic pay"], fieldId: "basicPay", pattern: /(?:basic pay|basic salary)[\s]*[is:]*[\s]*([\d,]+)/i },
+        { keywords: ["designation"], fieldId: "designation", pattern: /designation[\s]*[is:]*[\s]*([A-Za-z0-9\/\s]+)/i },
+        { keywords: ["personal number"], fieldId: "personalNo", pattern: /personal[\s]*number[\s]*[is:]*[\s]*(\d+)/i },
+        { keywords: ["installment"], fieldId: "instAmt", pattern: /installment[\s]*(?:of|rs)?[\s]*(\d+)/i },
+        { keywords: ["months"], fieldId: "instMonths", pattern: /for[\s]*(\d+)[\s]*months/i }
+    ];
+    function processAiMessage(msg) {
+        let updated = [];
+        for (let rule of fieldMap) {
+            if (rule.keywords.some(k => msg.toLowerCase().includes(k))) {
+                let match = msg.match(rule.pattern);
+                if (match && match[1]) {
+                    let el = document.getElementById(rule.fieldId);
+                    if (el) { el.value = match[1].trim(); el.dispatchEvent(new Event('input')); updated.push(rule.fieldId); }
+                }
+            }
+        }
+        // special: installment X for Y months
+        let instMonMatch = msg.match(/installment\s*(\d+)\s*for\s*(\d+)\s*months/i);
+        if (instMonMatch) {
+            document.getElementById('instAmt').value = instMonMatch[1];
+            document.getElementById('instMonths').value = instMonMatch[2];
+            updated.push('instAmt, instMonths');
+        }
+        if (updated.length) {
+            updateRecoveryDesc();
+            updateAllSheets();
+            return `✅ Updated: ${updated.join(', ')}. Sheets refreshed.`;
+        }
+        return "Could not recognize. Try: 'Name is Ahmed', 'GP Fund number 123', 'Amount required 50000', 'Installment 3000 for 24 months'";
+    }
+
+    // Chat UI
+    const chatInput = document.getElementById('chatInput');
+    const chatMsgs = document.getElementById('chatMsgs');
+    document.getElementById('sendChat').addEventListener('click', () => {
+        let msg = chatInput.value.trim();
+        if (!msg) return;
+        let userDiv = document.createElement('div'); userDiv.className = 'user-msg'; userDiv.innerText = msg; chatMsgs.appendChild(userDiv);
+        let reply = processAiMessage(msg);
+        let botDiv = document.createElement('div'); botDiv.className = 'bot-msg'; botDiv.innerText = reply; chatMsgs.appendChild(botDiv);
+        chatInput.value = '';
+        chatMsgs.scrollTop = chatMsgs.scrollHeight;
+    });
+    chatInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') document.getElementById('sendChat').click(); });
+
+    // Event listeners for front sheet real-time update
+    const frontInputs = document.querySelectorAll('#frontForm input, #frontForm select');
+    frontInputs.forEach(inp => inp.addEventListener('input', () => { updateRecoveryDesc(); updateAllSheets(); }));
+    
+    document.getElementById('resetSample').addEventListener('click', resetToSample);
+    document.getElementById('printBtn').addEventListener('click', printAll);
+    document.getElementById('downloadBtn').addEventListener('click', downloadPdf);
+    
+    // initial load
+    resetToSample();
+</script>
+</body>
+</html>
